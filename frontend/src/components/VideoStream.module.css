@@ -85,6 +85,15 @@
   overflow: hidden;
 }
 
+.viewportCompact {
+  min-height: 290px;
+}
+
+.placeholderCompact {
+  min-height: 290px !important;
+  padding: 24px !important;
+}
+
 .canvas {
   display: block;
   max-width: 100%;

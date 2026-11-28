@@ -12,9 +12,15 @@ interface Props {
   frameDataUrl: string | null;
   detections: Detection[];
   showOverlay?: boolean;
+  compact?: boolean;
 }
 
-export function VideoStream({ frameDataUrl, detections, showOverlay = true }: Props) {
+export function VideoStream({
+  frameDataUrl,
+  detections,
+  showOverlay = true,
+  compact = false,
+}: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
@@ -104,7 +110,7 @@ export function VideoStream({ frameDataUrl, detections, showOverlay = true }: Pr
         </div>
       </div>
 
-      <div className={styles.viewport}>
+      <div className={`${styles.viewport} ${compact ? styles.viewportCompact : ""}`}>
         {/* Subtle Green Corner Accents */}
         <div className={styles.cornerTL} aria-hidden="true" />
         <div className={styles.cornerTR} aria-hidden="true" />
@@ -112,15 +118,15 @@ export function VideoStream({ frameDataUrl, detections, showOverlay = true }: Pr
         <div className={styles.cornerBR} aria-hidden="true" />
 
         {!frameDataUrl ? (
-          <div className={styles.placeholder}>
+          <div className={`${styles.placeholder} ${compact ? styles.placeholderCompact : ""}`}>
             <div className={styles.radarRing}>
-              <RadioIcon size={36} />
+              <RadioIcon size={compact ? 28 : 36} />
             </div>
             <div className={styles.placeholderText}>
               <span className={styles.placeholderTitle}>Menunggu Sinyal Kamera Drone...</span>
               <span className={styles.placeholderSub}>
-                Pastikan backend inferensi aktif di port 3000 atau aktifkan simulator webcam melalui tombol
-                kontrol di kanan atas.
+                Pastikan backend inferensi aktif di port 3000 atau buka menu Video Stream Source
+                untuk mengaktifkan simulator webcam.
               </span>
             </div>
           </div>

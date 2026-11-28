@@ -5,7 +5,7 @@
  *  - frame (base64 JPEG terakhir)
  *  - deteksi (bounding box terbaru)
  *  - riwayat deteksi (50 frame terakhir)
- *  - status koneksi & auto-reconnect
+ *  - status koneksi, heartbeat ping & auto-reconnect aman terhadap HMR/StrictMode
  *  - statistik performa (FPS, latency, frame count)
  */
 
@@ -55,28 +55,40 @@ interface UseUAVStreamReturn {
 }
 
 // ---------------------------------------------------------------------------
-// Hook
+// Helpers
 // ---------------------------------------------------------------------------
-function getWebSocketUrl(): string {
+function getWebSocketUrls(): string[] {
   if (import.meta.env.VITE_WS_URL) {
-    return import.meta.env.VITE_WS_URL;
+    return [import.meta.env.VITE_WS_URL];
   }
   if (typeof window === "undefined") {
-    return "ws://localhost:3000/ws/detection";
+    return ["ws://127.0.0.1:3000/ws/detection"];
   }
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const urls: string[] = [];
+
   if (window.location.host) {
-    return `${protocol}//${window.location.host}/ws/detection`;
+    urls.push(`${protocol}//${window.location.host}/ws/detection`);
   }
-  return `${protocol}//${window.location.hostname}:3000/ws/detection`;
+
+  // Fallback langsung ke port backend 3000 (HTTP/WS) jika proxy dev/preview gagal
+  if (protocol === "ws:" && window.location.port !== "3000") {
+    urls.push(`ws://${window.location.hostname}:3000/ws/detection`);
+  }
+
+  return urls.length > 0 ? urls : ["ws://127.0.0.1:3000/ws/detection"];
 }
 
 const MAX_HISTORY = 50;
+const HEARTBEAT_INTERVAL_MS = 25000;
+const RECONNECT_DELAY_MS = 2500;
 
 export function useUAVStream(): UseUAVStreamReturn {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heartbeatIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isMountedRef = useRef<boolean>(true);
+  const urlIndexRef = useRef<number>(0);
   const connectRef = useRef<() => void>(() => {});
 
   const [frameDataUrl, setFrameDataUrl] = useState<string | null>(null);
@@ -99,15 +111,22 @@ export function useUAVStream(): UseUAVStreamReturn {
     return frameTimestamps.current.length;
   }, []);
 
-  const clearReconnectTimeout = useCallback(() => {
+  const clearTimers = useCallback(() => {
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
       reconnectTimeoutRef.current = null;
     }
+    if (heartbeatIntervalRef.current) {
+      clearInterval(heartbeatIntervalRef.current);
+      heartbeatIntervalRef.current = null;
+    }
   }, []);
 
   const scheduleReconnect = useCallback(() => {
-    clearReconnectTimeout();
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
     if (!isMountedRef.current) return;
 
     reconnectTimeoutRef.current = setTimeout(() => {
@@ -119,31 +138,67 @@ export function useUAVStream(): UseUAVStreamReturn {
       ) {
         connectRef.current();
       }
-    }, 3000);
-  }, [clearReconnectTimeout]);
+    }, RECONNECT_DELAY_MS);
+  }, []);
 
   const connect = useCallback(() => {
-    if (
-      wsRef.current?.readyState === WebSocket.OPEN ||
-      wsRef.current?.readyState === WebSocket.CONNECTING
-    ) {
-      return;
+    if (!isMountedRef.current) return;
+
+    const existing = wsRef.current;
+    if (existing) {
+      if (existing.readyState === WebSocket.OPEN) {
+        setStatus("connected");
+        return;
+      }
+      if (existing.readyState === WebSocket.CONNECTING) {
+        setStatus("connecting");
+        return;
+      }
+      // Bersihkan socket lama sebelum membuat koneksi baru
+      wsRef.current = null;
+      try {
+        existing.close();
+      } catch {
+        // ignore
+      }
     }
 
-    clearReconnectTimeout();
+    clearTimers();
     setStatus("connecting");
 
+    const urls = getWebSocketUrls();
+    const targetUrl = urls[urlIndexRef.current % urls.length];
+
     try {
-      const ws = new WebSocket(getWebSocketUrl());
+      const ws = new WebSocket(targetUrl);
       wsRef.current = ws;
+      let opened = false;
 
       ws.onopen = () => {
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || wsRef.current !== ws) {
+          ws.close();
+          return;
+        }
+        opened = true;
         setStatus("connected");
+
+        // Heartbeat ping berkala untuk mencegah idle timeout proxy/server
+        if (heartbeatIntervalRef.current) {
+          clearInterval(heartbeatIntervalRef.current);
+        }
+        heartbeatIntervalRef.current = setInterval(() => {
+          if (wsRef.current === ws && ws.readyState === WebSocket.OPEN) {
+            try {
+              ws.send(JSON.stringify({ type: "ping", timestamp: Date.now() }));
+            } catch {
+              // ignore send error; onclose will handle reconnect
+            }
+          }
+        }, HEARTBEAT_INTERVAL_MS);
       };
 
       ws.onmessage = (event: MessageEvent<string>) => {
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || wsRef.current !== ws) return;
         try {
           const msg = JSON.parse(event.data) as Record<string, unknown>;
 
@@ -196,33 +251,51 @@ export function useUAVStream(): UseUAVStreamReturn {
       };
 
       ws.onerror = () => {
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || wsRef.current !== ws) return;
         setStatus("error");
       };
 
       ws.onclose = () => {
-        if (!isMountedRef.current) return;
+        // Abaikan event close dari socket usang (HMR / StrictMode unmount)
+        if (!isMountedRef.current || wsRef.current !== ws) return;
+
+        wsRef.current = null;
+        if (heartbeatIntervalRef.current) {
+          clearInterval(heartbeatIntervalRef.current);
+          heartbeatIntervalRef.current = null;
+        }
+
+        // Jika koneksi gagal sebelum sempat terbuka, coba endpoint alternatif (misal langsung ke :3000)
+        if (!opened && urls.length > 1) {
+          urlIndexRef.current = (urlIndexRef.current + 1) % urls.length;
+        }
+
         setStatus("disconnected");
         scheduleReconnect();
       };
     } catch {
+      wsRef.current = null;
+      if (urls.length > 1) {
+        urlIndexRef.current = (urlIndexRef.current + 1) % urls.length;
+      }
       setStatus("error");
       scheduleReconnect();
     }
-  }, [calculateFps, clearReconnectTimeout, scheduleReconnect]);
+  }, [calculateFps, clearTimers, scheduleReconnect]);
 
   useEffect(() => {
     connectRef.current = connect;
   }, [connect]);
 
   const disconnect = useCallback(() => {
-    clearReconnectTimeout();
-    if (wsRef.current) {
-      wsRef.current.close();
-      wsRef.current = null;
+    clearTimers();
+    const ws = wsRef.current;
+    wsRef.current = null;
+    if (ws) {
+      ws.close();
     }
     setStatus("disconnected");
-  }, [clearReconnectTimeout]);
+  }, [clearTimers]);
 
   const clearHistory = useCallback(() => {
     setDetectionHistory([]);
@@ -230,17 +303,22 @@ export function useUAVStream(): UseUAVStreamReturn {
 
   useEffect(() => {
     isMountedRef.current = true;
-    connect();
+    // Tunda 0ms agar aman terhadap React StrictMode double-mount & Vite HMR
+    const initTimer = window.setTimeout(() => {
+      connect();
+    }, 0);
 
     return () => {
+      window.clearTimeout(initTimer);
       isMountedRef.current = false;
-      clearReconnectTimeout();
-      if (wsRef.current) {
-        wsRef.current.close();
-        wsRef.current = null;
+      clearTimers();
+      const ws = wsRef.current;
+      wsRef.current = null;
+      if (ws) {
+        ws.close();
       }
     };
-  }, [connect, clearReconnectTimeout]);
+  }, [connect, clearTimers]);
 
   return {
     frameDataUrl,
