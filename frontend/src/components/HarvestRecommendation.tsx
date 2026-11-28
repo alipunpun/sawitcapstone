@@ -4,7 +4,13 @@
  */
 
 import { useState } from "react";
-import { ZapIcon } from "./icons";
+import {
+  AlertCircleIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  RadioIcon,
+  ZapIcon,
+} from "./icons";
 import styles from "./HarvestRecommendation.module.css";
 
 interface Props {
@@ -22,32 +28,38 @@ export function HarvestRecommendation({ hri, ripeCount, fruitTotal }: Props) {
   let statusBadge = {
     title: "BELUM SIAP PANEN",
     className: styles.notReady,
-    icon: "⛔",
-    action: "Blok didominasi TBS mengkal & mentah. Tunda rotasi pemanenan dan jadwalkan inspeksi drone 5–7 hari mendatang.",
+    Icon: AlertCircleIcon,
+    action:
+      "Blok didominasi TBS mengkal & mentah. Tunda rotasi pemanenan dan jadwalkan inspeksi drone 5–7 hari mendatang.",
   };
 
   if (fruitTotal === 0) {
     statusBadge = {
       title: "MENUNGGU DETEKSI",
       className: styles.neutral,
-      icon: "📡",
-      action: "UAV belum mendeteksi tandan sawit pada blok aktif. Alirkan video stream atau aktifkan simulator kamera.",
+      Icon: RadioIcon,
+      action:
+        "UAV belum mendeteksi tandan sawit pada blok aktif. Alirkan video stream atau aktifkan simulator kamera di halaman Video Stream Source.",
     };
   } else if (isReady) {
     statusBadge = {
       title: "SIAP PANEN",
       className: styles.ready,
-      icon: "✅",
-      action: "Segera kerahkan tenaga pemanen (dodos/egrek), atur titik kumpul TBS (TPH), dan siapkan armada truk pengangkut ke PKS.",
+      Icon: CheckCircleIcon,
+      action:
+        "Segera kerahkan tenaga pemanen (dodos/egrek), atur titik kumpul TBS (TPH), dan siapkan armada truk pengangkut ke PKS.",
     };
   } else if (isPreparing) {
     statusBadge = {
       title: "PERSIAPAN PANEN",
       className: styles.preparing,
-      icon: "⏳",
-      action: "Mulai persiapkan rotasi pemanenan dalam 2–3 hari. Pastikan piringan pohon dan akses pasar pikul bersih.",
+      Icon: ClockIcon,
+      action:
+        "Mulai persiapkan rotasi pemanenan dalam 2–3 hari. Pastikan piringan pohon dan akses pasar pikul bersih.",
     };
   }
+
+  const StatusIcon = statusBadge.Icon;
 
   return (
     <div className={styles.card} role="region" aria-label="Rekomendasi Panen Otomatis">
@@ -80,10 +92,13 @@ export function HarvestRecommendation({ hri, ripeCount, fruitTotal }: Props) {
 
       <div className={`${styles.recommendationBanner} ${statusBadge.className}`}>
         <div className={styles.bannerTop}>
-          <span className={styles.statusIcon}>{statusBadge.icon}</span>
+          <span className={styles.statusIcon} aria-hidden="true">
+            <StatusIcon size={22} />
+          </span>
           <div className={styles.bannerText}>
             <span className={styles.statement}>
-              Blok pemantauan ini memiliki <strong>{hri.toFixed(1)}%</strong> TBS matang ({ripeCount} dari {fruitTotal} total buah).
+              Blok pemantauan ini memiliki <strong>{hri.toFixed(1)}%</strong> TBS matang ({ripeCount}{" "}
+              dari {fruitTotal} total buah).
             </span>
             <span className={styles.recommendationTitle}>
               REKOMENDASI: {statusBadge.title}
