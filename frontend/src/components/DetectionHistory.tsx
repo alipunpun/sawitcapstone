@@ -2,6 +2,7 @@
  * DetectionHistory – Tabel Riwayat Telemetri & Deteksi Tandan Buah Sawit
  */
 
+import type { ReactNode } from "react";
 import type { DetectionRecord } from "../hooks/useUAVStream";
 import { getLabelColor } from "../utils/labels";
 import { FilmIcon, Trash2Icon, ActivityIcon } from "./icons";
@@ -10,6 +11,7 @@ import styles from "./DetectionHistory.module.css";
 interface Props {
   history: DetectionRecord[];
   onClear?: () => void;
+  toolbarSlot?: ReactNode;
 }
 
 function formatTime(timestampMs: number): string {
@@ -23,13 +25,13 @@ function truncateFrameId(id: string): string {
   return `${id.slice(0, 8)}...${id.slice(-6)}`;
 }
 
-export function DetectionHistory({ history, onClear }: Props) {
+export function DetectionHistory({ history, onClear, toolbarSlot }: Props) {
   return (
     <div className={styles.container} role="region" aria-label="Riwayat Deteksi Drone">
       <div className={styles.header}>
         <div className={styles.headerTitleGroup}>
-          <FilmIcon size={20} style={{ color: "#16a34a" }} aria-hidden="true" />
-          <h3 className={styles.title}>Riwayat Telemetri & Deteksi Misi Drone</h3>
+          <FilmIcon size={18} style={{ color: "var(--brand-primary)" }} aria-hidden="true" />
+          <h3 className={styles.title}>Riwayat Telemetri &amp; Deteksi Misi Drone</h3>
           <span className={styles.badge}>{history.length} entri</span>
         </div>
         {history.length > 0 && onClear && (
@@ -44,6 +46,8 @@ export function DetectionHistory({ history, onClear }: Props) {
           </button>
         )}
       </div>
+
+      {toolbarSlot}
 
       {history.length === 0 ? (
         <div className={styles.empty}>

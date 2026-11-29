@@ -51,7 +51,6 @@ export function InsightAnalysisPage({
   const rawTotal = summary.total_detections;
   const uniqueTotal = summary.unique_detections ?? rawTotal;
 
-  // Hitung efisiensi deduplikasi tracking (persentase duplikasi frame yang disaring)
   const dedupSavingsPct =
     rawTotal > 0 ? Math.max(0, ((rawTotal - uniqueTotal) / rawTotal) * 100) : 0;
 
@@ -60,8 +59,8 @@ export function InsightAnalysisPage({
 
   return (
     <div className={styles.page}>
-      {/* Bar Konteks Sesi & Ekspor */}
-      <div className={styles.contextBar} role="region" aria-label="Konteks Sesi Analitik">
+      {/* Strip Konteks Sesi & Ekspor (Ringkas tanpa kotak putih ganda) */}
+      <div className={styles.contextStrip} role="region" aria-label="Konteks Sesi Analitik">
         <div className={styles.metaGroup}>
           {summary.session_id && (
             <span className={styles.metaPill}>
@@ -82,7 +81,11 @@ export function InsightAnalysisPage({
           {!apiAvailable && (
             <span
               className={styles.metaPill}
-              style={{ background: "#fffbeb", borderColor: "#fde68a", color: "#b45309" }}
+              style={{
+                background: "var(--accent-harvest-bg)",
+                borderColor: "var(--accent-harvest-border)",
+                color: "var(--accent-harvest)",
+              }}
             >
               API Offline
             </span>
@@ -111,7 +114,7 @@ export function InsightAnalysisPage({
         </div>
       </div>
 
-      {/* Grid Grafik Distribusi & Rekomendasi Panen */}
+      {/* Grid Grafik Distribusi & Rekomendasi Panen (align-items: start) */}
       <div className={styles.analyticsGrid}>
         <ClassChart
           classCounts={summary.class_counts}
@@ -121,7 +124,7 @@ export function InsightAnalysisPage({
         <HarvestRecommendation hri={hri} ripeCount={ripeCount} fruitTotal={fruitTotal} />
       </div>
 
-      {/* 4 Kartu Insight Agronomi & Tracking */}
+      {/* 4 Kolom Insight Agronomi & Tracking (Hairline Strip) */}
       <div className={styles.insightsGrid} role="region" aria-label="Metrik Insight Agronomi">
         <div className={styles.insightCard} style={{ "--card-color": "#15803d" } as CSSProperties}>
           <span className={styles.insightLabel}>Harvest Readiness Index</span>
@@ -133,9 +136,9 @@ export function InsightAnalysisPage({
           </p>
         </div>
 
-        <div className={styles.insightCard} style={{ "--card-color": "#0284c7" } as CSSProperties}>
+        <div className={styles.insightCard} style={{ "--card-color": "#0369A1" } as CSSProperties}>
           <span className={styles.insightLabel}>Efisiensi Deduplikasi</span>
-          <span className={styles.insightVal} style={{ color: "#0284c7" }}>
+          <span className={styles.insightVal} style={{ color: "#0369A1" }}>
             {dedupSavingsPct.toFixed(1)}%
           </span>
           <p className={styles.insightDesc}>
@@ -144,9 +147,9 @@ export function InsightAnalysisPage({
           </p>
         </div>
 
-        <div className={styles.insightCard} style={{ "--card-color": "#d97706" } as CSSProperties}>
+        <div className={styles.insightCard} style={{ "--card-color": "#B45309" } as CSSProperties}>
           <span className={styles.insightLabel}>Potensi Panen Berikutnya</span>
-          <span className={styles.insightVal} style={{ color: "#d97706" }}>
+          <span className={styles.insightVal} style={{ color: "#B45309" }}>
             {underripeSharePct.toFixed(1)}%
           </span>
           <p className={styles.insightDesc}>
@@ -167,15 +170,15 @@ export function InsightAnalysisPage({
         </div>
       </div>
 
-      {/* Rincian Detail 5 Kelas Model YOLO11s-CBAM-WIoU */}
+      {/* Rincian Detail 5 Kelas Model YOLO11s-CBAM-WIoU (Tanpa double-border box) */}
       <section className={styles.classSection} aria-label="Rincian 5 Kelas Deteksi CBAM">
         <div className={styles.sectionHeader}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <SproutIcon size={20} style={{ color: "#15803d" }} aria-hidden="true" />
+            <SproutIcon size={18} style={{ color: "var(--brand-primary)" }} aria-hidden="true" />
             <div>
               <h3 className={styles.sectionTitle}>Rincian 5 Kelas Deteksi (YOLO11s-CBAM-WIoU)</h3>
               <p className={styles.sectionSub}>
-                Klasifikasi kematangan tandan buah segar (TBS) & perbandingan deteksi unik vs mentah
+                Klasifikasi kematangan tandan buah segar (TBS) &amp; perbandingan deteksi unik vs mentah
               </p>
             </div>
           </div>
@@ -194,25 +197,25 @@ export function InsightAnalysisPage({
                 className={styles.classCard}
                 style={{ "--class-accent": meta.color } as CSSProperties}
               >
-                <div className={styles.classHead}>
-                  <div className={styles.classNameRow}>
-                    <span className={styles.dot} style={{ background: meta.color }} />
-                    <span className={styles.classKey}>{meta.key}</span>
-                  </div>
-                  <span
-                    className={styles.classBadge}
-                    style={{
-                      background: meta.badge.bg,
-                      color: meta.badge.text,
-                      borderColor: meta.badge.border,
-                    }}
-                  >
-                    {meta.labelId}
-                  </span>
-                  <p className={styles.classDesc}>{meta.description}</p>
+                <div className={styles.classNameRow}>
+                  <span className={styles.dot} style={{ background: meta.color }} />
+                  <span className={styles.classKey}>{meta.key}</span>
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <span
+                  className={styles.classBadge}
+                  style={{
+                    background: meta.badge.bg,
+                    color: meta.badge.text,
+                    borderColor: meta.badge.border,
+                  }}
+                >
+                  {meta.labelId}
+                </span>
+
+                <p className={styles.classDesc}>{meta.description}</p>
+
+                <div className={styles.classFooter}>
                   <div className={styles.classNumbers}>
                     <span className={styles.bigNum}>{rawCount.toLocaleString("id-ID")}</span>
                     <span className={styles.pctNum}>{sharePct.toFixed(1)}%</span>
@@ -220,15 +223,17 @@ export function InsightAnalysisPage({
                   <span className={styles.uniqueSub}>
                     Unik: {uniqCount.toLocaleString("id-ID")} TBS
                   </span>
-                  <div className={styles.progressTrack}>
-                    <div
-                      className={styles.progressFill}
-                      style={{
-                        width: `${Math.min(100, sharePct)}%`,
-                        background: meta.color,
-                      }}
-                    />
-                  </div>
+                  {rawTotal > 0 && (
+                    <div className={styles.progressTrack}>
+                      <div
+                        className={styles.progressFill}
+                        style={{
+                          width: `${Math.min(100, sharePct)}%`,
+                          background: meta.color,
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             );

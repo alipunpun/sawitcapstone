@@ -2,7 +2,6 @@
  * DashboardPage.tsx – Halaman Ringkasan Eksekutif & Overview Operasional UAV
  */
 
-import type { CSSProperties } from "react";
 import { StatsCards } from "../components/StatsCards";
 import { VideoStream } from "../components/VideoStream";
 import {
@@ -14,7 +13,6 @@ import {
   PlayIcon,
   SproutIcon,
   SquareIcon,
-  VideoIcon,
 } from "../components/icons";
 import {
   formatDuration,
@@ -72,88 +70,75 @@ export function DashboardPage({
   }, {});
 
   const recentFrames = detectionHistory.slice(0, 5);
+  const totalSummaryDetections = summary.total_detections;
 
   return (
     <div className={styles.page}>
-      {/* Baris 1: 4 Kartu Metrik Utama */}
+      {/* Baris 1: Telemetry Strip 4-Kolom Terintegrasi */}
       <StatsCards stats={stats} />
 
-      {/* Baris 2: Bento Grid (Pratinjau Live Feed + Ringkasan Kesiapan Panen) */}
+      {/* Baris 2: Bento Grid 7:5 (Live Feed Preview tanpa double header + Kesiapan Panen HRI) */}
       <div className={styles.bentoGrid}>
-        {/* Kiri: Pratinjau Video Stream */}
-        <section className={styles.card} aria-label="Pratinjau Video Stream UAV">
-          <div className={styles.cardHeader}>
-            <div className={styles.cardTitleGroup}>
-              <div className={styles.iconBox}>
-                <VideoIcon size={18} aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className={styles.cardTitle}>Pratinjau Feed Kamera UAV</h2>
-                <p className={styles.cardSub}>Tampilan ringkas stream optik & deteksi aktif</p>
-              </div>
-            </div>
-
-            <div className={styles.headerActions}>
-              <button
-                type="button"
-                className={`${styles.miniToggle} ${showOverlay ? styles.miniToggleActive : ""}`}
-                onClick={() => onToggleOverlay(!showOverlay)}
-                title="Aktifkan/nonaktifkan overlay bounding box"
-              >
-                <LayersIcon size={14} aria-hidden="true" />
-                <span>{showOverlay ? "Overlay: ON" : "Overlay: OFF"}</span>
-              </button>
-              <button
-                type="button"
-                className={styles.navLinkBtn}
-                onClick={() => onNavigate("stream")}
-              >
-                <span>Buka Video Stream</span>
-                <ArrowRightIcon size={14} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
+        {/* Kiri: Langsung VideoStream dengan kontrol terintegrasi di topBar-nya */}
+        <div className={styles.videoCol}>
           <VideoStream
             frameDataUrl={frameDataUrl}
             detections={detections}
             showOverlay={showOverlay}
             compact
+            headerActions={
+              <>
+                <button
+                  type="button"
+                  className={`${styles.miniToggle} ${showOverlay ? styles.miniToggleActive : ""}`}
+                  onClick={() => onToggleOverlay(!showOverlay)}
+                  title="Aktifkan/nonaktifkan overlay bounding box"
+                >
+                  <LayersIcon size={14} aria-hidden="true" />
+                  <span>{showOverlay ? "Overlay: ON" : "Overlay: OFF"}</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.navLinkBtn}
+                  onClick={() => onNavigate("stream")}
+                >
+                  <span>Stream Source</span>
+                  <ArrowRightIcon size={14} aria-hidden="true" />
+                </button>
+              </>
+            }
           />
 
-          <div className={styles.frameMetaStrip}>
-            <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)", fontWeight: 600 }}>
-              Deteksi frame aktif:{" "}
-              <strong style={{ fontFamily: "var(--font-mono)", color: "var(--green-deep)" }}>
-                {detections.length} objek
-              </strong>
-            </span>
-            <div className={styles.tagRow}>
-              {Object.entries(frameClassCounts).map(([label, count]) => (
-                <span key={label} className={styles.classTag}>
-                  <span
-                    className={styles.tagDot}
-                    style={{ background: getLabelColor(label) }}
-                  />
-                  <span>
-                    {label}: {count}
+          {Object.keys(frameClassCounts).length > 0 && (
+            <div className={styles.frameTagsBar}>
+              <span className={styles.frameTagsLabel}>Deteksi Aktif:</span>
+              <div className={styles.tagRow}>
+                {Object.entries(frameClassCounts).map(([label, count]) => (
+                  <span key={label} className={styles.classTag}>
+                    <span
+                      className={styles.tagDot}
+                      style={{ background: getLabelColor(label) }}
+                    />
+                    <span>
+                      {label}: {count}
+                    </span>
                   </span>
-                </span>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        </section>
+          )}
+        </div>
 
-        {/* Kanan: Ringkasan Sesi & Harvest Readiness Index */}
-        <section className={styles.card} aria-label="Ringkasan Kesiapan Panen">
-          <div className={styles.cardHeader}>
-            <div className={styles.cardTitleGroup}>
+        {/* Kanan: Panel Keputusan Kesiapan Panen (HRI) & Komposisi 5 Kelas */}
+        <section className={styles.panel} aria-label="Ringkasan Kesiapan Panen">
+          <div className={styles.panelHeader}>
+            <div className={styles.panelTitleGroup}>
               <div className={styles.iconBox}>
-                <SproutIcon size={18} aria-hidden="true" />
+                <SproutIcon size={17} aria-hidden="true" />
               </div>
               <div>
-                <h2 className={styles.cardTitle}>Ringkasan Kesiapan Panen</h2>
-                <p className={styles.cardSub}>Agregasi sesi berjalan & indeks panen (HRI)</p>
+                <h2 className={styles.panelTitle}>Kesiapan Panen (HRI)</h2>
+                <p className={styles.panelSub}>Agregasi sesi aktif &amp; komposisi kematangan</p>
               </div>
             </div>
 
@@ -190,7 +175,7 @@ export function DashboardPage({
           <div className={styles.hriBox}>
             <div className={styles.hriTop}>
               <div>
-                <span className={styles.hriLabel}>Harvest Readiness Index (HRI)</span>
+                <span className={styles.hriLabel}>Harvest Readiness Index</span>
                 <div className={styles.hriValueRow}>
                   <span className={styles.hriValue}>{hri.toFixed(1)}%</span>
                   <span className={styles.hriFraction}>
@@ -216,29 +201,63 @@ export function DashboardPage({
               />
             </div>
 
+            <div className={styles.thresholdLegend}>
+              <span>0%</span>
+              <span>30% Persiapan</span>
+              <span>60% Siap Panen</span>
+              <span>100%</span>
+            </div>
+
             <p className={styles.hriHint}>{readiness.hint}</p>
           </div>
 
-          {/* Mini 5-Class Breakdown */}
-          <div className={styles.miniClassGrid}>
-            {CBAM_CLASSES.map((cls) => {
-              const info = getLabelInfo(cls);
-              const count = counts[cls] ?? 0;
-              return (
-                <div
-                  key={cls}
-                  className={styles.miniClassItem}
-                  style={{ "--cls-color": info.color } as CSSProperties}
-                >
-                  <span className={styles.miniClassName} title={info.labelId}>
-                    {info.key}
-                  </span>
-                  <span className={styles.miniClassCount}>
-                    {count.toLocaleString("id-ID")}
-                  </span>
-                </div>
-              );
-            })}
+          {/* Stacked Bar Proporsional & Ledger 5 Kelas CBAM */}
+          <div className={styles.compositionBlock}>
+            <div className={styles.compositionHeader}>
+              <span>Komposisi 5 Kelas CBAM</span>
+              <span style={{ fontFamily: "var(--font-mono)" }}>
+                {totalSummaryDetections.toLocaleString("id-ID")} total
+              </span>
+            </div>
+
+            {totalSummaryDetections > 0 && (
+              <div className={styles.stackedBar} aria-hidden="true">
+                {CBAM_CLASSES.map((cls) => {
+                  const count = counts[cls] ?? 0;
+                  const pct = (count / totalSummaryDetections) * 100;
+                  if (pct <= 0) return null;
+                  return (
+                    <div
+                      key={cls}
+                      className={styles.stackedSeg}
+                      style={{ width: `${pct}%`, background: getLabelColor(cls) }}
+                    />
+                  );
+                })}
+              </div>
+            )}
+
+            <div className={styles.classLedger}>
+              {CBAM_CLASSES.map((cls) => {
+                const info = getLabelInfo(cls);
+                const count = counts[cls] ?? 0;
+                const pct =
+                  totalSummaryDetections > 0 ? (count / totalSummaryDetections) * 100 : 0;
+                return (
+                  <div key={cls} className={styles.ledgerRow}>
+                    <div className={styles.ledgerLeft}>
+                      <span className={styles.tagDot} style={{ background: info.color }} />
+                      <span className={styles.ledgerName}>{info.key}</span>
+                      <span className={styles.ledgerSub}>{info.shortLabelId}</span>
+                    </div>
+                    <div className={styles.ledgerRight}>
+                      <span className={styles.ledgerCount}>{count.toLocaleString("id-ID")}</span>
+                      <span className={styles.ledgerPct}>{pct.toFixed(1)}%</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           <div className={styles.sessionActions}>
@@ -249,13 +268,14 @@ export function DashboardPage({
               disabled={isMutatingSession}
             >
               <PlayIcon size={13} aria-hidden="true" />
-              <span>Mulai Sesi Baru</span>
+              <span>{summary.session_id ? "Mulai Sesi Baru" : "Mulai Sesi"}</span>
             </button>
             <button
               type="button"
               className={styles.btnWarn}
               onClick={onEndSession}
-              disabled={isMutatingSession}
+              disabled={isMutatingSession || !summary.session_id}
+              title={!summary.session_id ? "Belum ada sesi aktif" : "Selesaikan sesi saat ini"}
             >
               <SquareIcon size={13} aria-hidden="true" />
               <span>Selesaikan Sesi</span>
@@ -264,16 +284,16 @@ export function DashboardPage({
         </section>
       </div>
 
-      {/* Baris 3: Ringkasan Aktivitas Deteksi Terbaru */}
-      <section className={styles.card} aria-label="Aktivitas Deteksi Terbaru">
-        <div className={styles.cardHeader}>
-          <div className={styles.cardTitleGroup}>
+      {/* Baris 3: Ledger Aktivitas Deteksi Terbaru */}
+      <section className={styles.panel} aria-label="Aktivitas Deteksi Terbaru">
+        <div className={styles.panelHeader}>
+          <div className={styles.panelTitleGroup}>
             <div className={styles.iconBox}>
-              <DatabaseIcon size={18} aria-hidden="true" />
+              <DatabaseIcon size={17} aria-hidden="true" />
             </div>
             <div>
-              <h2 className={styles.cardTitle}>Aktivitas Deteksi Terkini</h2>
-              <p className={styles.cardSub}>Menampilkan 5 frame deteksi terakhir yang masuk</p>
+              <h2 className={styles.panelTitle}>Aktivitas Deteksi Terkini</h2>
+              <p className={styles.panelSub}>Menampilkan 5 frame deteksi terakhir yang masuk</p>
             </div>
           </div>
 
@@ -315,7 +335,7 @@ export function DashboardPage({
                     <tr key={`${rec.frame_id}-${idx}`}>
                       <td style={{ fontFamily: "var(--font-mono)" }}>{timeStr}</td>
                       <td>
-                        <code style={{ color: "var(--green-primary)" }}>{rec.frame_id}</code>
+                        <code style={{ color: "var(--brand-primary)" }}>{rec.frame_id}</code>
                       </td>
                       <td style={{ fontFamily: "var(--font-mono)", fontWeight: 700 }}>
                         {rec.detections.length}
@@ -340,7 +360,7 @@ export function DashboardPage({
                         )}
                       </td>
                       <td style={{ fontFamily: "var(--font-mono)" }}>
-                        {rec.latency_ms > 0 ? `${rec.latency_ms.toFixed(1)} ms` : "-"}
+                        {rec.latency_ms > 0 ? `${rec.latency_ms.toFixed(1)} ms` : "—"}
                       </td>
                     </tr>
                   );

@@ -174,25 +174,44 @@ export function ClassChart({ classCounts, totalDetections, history = [] }: Props
 
       {mode === "bar" ? (
         <div className={styles.barArea}>
-          <div className={styles.barGrid}>
-            {barData.map((d) => (
-              <div key={d.key} className={styles.barCol}>
-                <span className={styles.barVal}>{d.count}</span>
-                <div className={styles.barTrack}>
-                  <div
-                    className={styles.barFill}
-                    style={{
-                      height: `${Math.max(6, d.heightPct)}%`,
-                      backgroundColor: d.color,
-                    }}
-                    title={`${d.fullLabel}: ${d.count} TBS (${d.pct.toFixed(1)}%)`}
-                  />
-                </div>
-                <span className={styles.barLabel}>{d.label}</span>
-                <span className={styles.barPct}>{d.pct.toFixed(0)}%</span>
+          {totalDetections === 0 ? (
+            <div className={styles.emptyBarState}>
+              <div className={styles.emptyTrend}>
+                <p>Belum ada deteksi TBS pada sesi ini — diagram batang akan terisi otomatis saat inferensi berjalan.</p>
               </div>
-            ))}
-          </div>
+              <div className={styles.legendRow}>
+                {CBAM_CLASSES.map((cls) => {
+                  const meta = getLabelInfo(cls);
+                  return (
+                    <span key={cls} className={styles.legendItem}>
+                      <span className={styles.legendDot} style={{ background: meta.color }} />
+                      <span>{meta.shortLabelId}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className={styles.barGrid}>
+              {barData.map((d) => (
+                <div key={d.key} className={styles.barCol}>
+                  <span className={styles.barVal}>{d.count}</span>
+                  <div className={styles.barTrack}>
+                    <div
+                      className={styles.barFill}
+                      style={{
+                        height: d.count > 0 ? `${Math.max(4, d.heightPct)}%` : "0%",
+                        backgroundColor: d.color,
+                      }}
+                      title={`${d.fullLabel}: ${d.count} TBS (${d.pct.toFixed(1)}%)`}
+                    />
+                  </div>
+                  <span className={styles.barLabel}>{d.label}</span>
+                  <span className={styles.barPct}>{d.pct.toFixed(0)}%</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         <div className={styles.trendArea}>

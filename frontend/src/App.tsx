@@ -108,9 +108,10 @@ function App() {
     isMutatingSession,
     startNewSession,
     endActiveSession,
+    deleteSession,
     downloadCsv,
     openPdfReport,
-  } = useSessionSummary(stats.detectionCount);
+  } = useSessionSummary(stats.detectionCount, stats.frameCount);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -129,6 +130,7 @@ function App() {
 
   const handleStartSession = useCallback(async () => {
     if (
+      summary.session_id &&
       !window.confirm(
         "Mulai sesi monitoring baru? Sesi yang sedang berjalan akan diselesaikan dan disimpan ke database."
       )
@@ -136,7 +138,7 @@ function App() {
       return;
     }
     await startNewSession("UAV-01");
-  }, [startNewSession]);
+  }, [startNewSession, summary.session_id]);
 
   const handleEndSession = useCallback(
     async (sessionId?: string) => {
@@ -150,6 +152,20 @@ function App() {
       await endActiveSession(sessionId);
     },
     [endActiveSession]
+  );
+
+  const handleDeleteSession = useCallback(
+    async (sessionId: string): Promise<boolean> => {
+      if (
+        !window.confirm(
+          `Hapus permanen sesi "${sessionId}" beserta seluruh riwayat deteksinya dari database?`
+        )
+      ) {
+        return false;
+      }
+      return await deleteSession(sessionId);
+    },
+    [deleteSession]
   );
 
   const currentNav = NAV_ITEMS.find((item) => item.id === activePage) ?? NAV_ITEMS[0];
@@ -207,25 +223,15 @@ function App() {
           </nav>
         </div>
 
-        {/* Status Koneksi di Bawah Sidebar */}
-        <div className="sidebarFooter" role="region" aria-label="Status Koneksi Sistem">
-          <div
-            className={`connRow ${
-              isConnected ? "connOk" : status === "connecting" ? "connWarn" : "connErr"
-            }`}
-          >
-            <span className="pulseDot" aria-hidden="true" />
-            <span>
-              {isConnected
-                ? "WebSocket Terhubung"
-                : status === "connecting"
-                  ? "Menghubungkan..."
-                  : "WebSocket Terputus"}
-            </span>
-          </div>
-
-          <div className="sidebarMetaLine">
-            Sesi: {summary.session_id || (apiAvailable ? "Menunggu..." : "API Offline")}
+        {/* Status Sesi Aktif di Bawah Sidebar (fokus pada Sesi & Reconnect tanpa duplikasi telemetry topHeader) */}
+        <div className="sidebarFooter" role="region" aria-label="Status Sesi Monitoring">
+          <span className="sidebarFooterLabel">Sesi Monitoring</span>
+          <div className="sidebarSessionVal">
+            {summary.session_id
+              ? summary.session_id
+              : apiAvailable
+                ? "Belum ada sesi aktif"
+                : "Backend API Offline"}
           </div>
 
           {!isConnected && (
@@ -344,6 +350,7 @@ function App() {
               isMutatingSession={isMutatingSession}
               onStartSession={handleStartSession}
               onEndSession={handleEndSession}
+              onDeleteSession={handleDeleteSession}
               onDownloadCsv={downloadCsv}
               onOpenPdf={openPdfReport}
             />

@@ -7,77 +7,108 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-resting);
 }
 
 .topBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 18px;
-  background: #ffffff;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
-  font-size: 0.82rem;
-  z-index: 5;
+  font-size: 0.8rem;
+  gap: var(--space-2);
 }
 
 .streamInfo {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.standbyTag {
+  background: var(--bg-surface-muted);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+.standbyTag .liveDot {
+  background: var(--text-muted);
+  animation: none;
+}
+
+.inlineCode {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: #BBF7D0;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
+  border-radius: 3px;
 }
 
 .liveTag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
-  border-radius: 9999px;
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  border: 1px solid var(--status-danger-border);
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  font-family: var(--font-mono);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .liveDot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #dc2626;
-  animation: blink 1.2s ease-in-out infinite alternate;
+  background: var(--status-danger-solid);
+  animation: blink 1.4s ease-in-out infinite alternate;
 }
 
 @keyframes blink {
-  from { opacity: 0.3; }
+  from { opacity: 0.35; }
   to { opacity: 1; }
 }
 
 .feedTitle {
-  font-weight: 700;
-  color: var(--green-deep);
-  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 0.85rem;
 }
 
 .detBadge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
-  border-radius: 9999px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #15803d;
-  font-size: 0.78rem;
-  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--radius-xs);
+  background: var(--brand-tint);
+  border: 1px solid var(--brand-border);
+  color: var(--brand-primary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-family: var(--font-mono);
 }
 
 .viewport {
   position: relative;
   width: 100%;
-  background: #090e17;
+  background: var(--bg-viewport);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -86,12 +117,7 @@
 }
 
 .viewportCompact {
-  min-height: 290px;
-}
-
-.placeholderCompact {
-  min-height: 290px !important;
-  padding: 24px !important;
+  min-height: 280px;
 }
 
 .canvas {
@@ -101,79 +127,85 @@
   object-fit: contain;
 }
 
-/* Subtle Optical Viewport Corner Accents */
+/* Precision Optical Corner Reticles */
 .cornerTL, .cornerTR, .cornerBL, .cornerBR {
   position: absolute;
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   pointer-events: none;
   z-index: 4;
+  opacity: 0.85;
 }
 
 .cornerTL {
   top: 10px;
   left: 10px;
-  border-top: 2px solid #22c55e;
-  border-left: 2px solid #22c55e;
+  border-top: 2px solid #22C55E;
+  border-left: 2px solid #22C55E;
 }
 
 .cornerTR {
   top: 10px;
   right: 10px;
-  border-top: 2px solid #22c55e;
-  border-right: 2px solid #22c55e;
+  border-top: 2px solid #22C55E;
+  border-right: 2px solid #22C55E;
 }
 
 .cornerBL {
   bottom: 10px;
   left: 10px;
-  border-bottom: 2px solid #22c55e;
-  border-left: 2px solid #22c55e;
+  border-bottom: 2px solid #22C55E;
+  border-left: 2px solid #22C55E;
 }
 
 .cornerBR {
   bottom: 10px;
   right: 10px;
-  border-bottom: 2px solid #22c55e;
-  border-right: 2px solid #22c55e;
+  border-bottom: 2px solid #22C55E;
+  border-right: 2px solid #22C55E;
 }
 
-/* Placeholder State */
+/* Calibrated Empty State */
 .placeholder {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: var(--space-4);
   width: 100%;
   aspect-ratio: 16 / 9;
   min-height: 440px;
-  background: radial-gradient(circle at center, #13221b 0%, #08100c 100%);
-  color: #e2efe7;
-  padding: 36px;
+  background: radial-gradient(circle at center, #111F19 0%, #0B1210 100%);
+  color: #E2EAE5;
+  padding: var(--space-8);
   text-align: center;
+}
+
+.placeholderCompact {
+  min-height: 280px !important;
+  padding: var(--space-6) !important;
 }
 
 .radarRing {
   position: relative;
-  width: 76px;
-  height: 76px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
-  border: 2px dashed rgba(34, 197, 94, 0.5);
+  border: 1px dashed rgba(34, 197, 94, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #22c55e;
-  background: rgba(34, 197, 94, 0.08);
+  color: #4ADE80;
+  background: rgba(21, 128, 61, 0.14);
 }
 
 .radarRing::after {
   content: "";
   position: absolute;
-  inset: -8px;
+  inset: -7px;
   border-radius: 50%;
-  border: 1px solid rgba(34, 197, 94, 0.2);
-  animation: radarRotate 4s linear infinite;
+  border: 1px solid rgba(34, 197, 94, 0.18);
+  animation: radarRotate 6s linear infinite;
 }
 
 @keyframes radarRotate {
@@ -188,34 +220,37 @@
 }
 
 .placeholderTitle {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #FFFFFF;
 }
 
 .placeholderSub {
-  font-size: 0.85rem;
-  color: #94a3b8;
-  max-width: 420px;
+  font-size: 0.82rem;
+  color: #C4D1CA;
+  max-width: 430px;
   line-height: 1.5;
 }
 
-/* Bottom Telemetry Footer Strip */
+/* Bottom Telemetry Strip */
 .bottomStrip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 18px;
-  background: #f8fafc;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--bg-surface-muted);
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.75rem;
-  color: var(--text-muted);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
 }
 
 .bottomMetrics {
   display: flex;
   align-items: center;
   gap: 16px;
+  flex-wrap: wrap;
 }
 
 .bottomItem strong {

@@ -1,79 +1,71 @@
-.grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  width: 100%;
-}
+/* StatsCards – Unified 4-Column Architectural Telemetry Readout Strip */
 
-.card {
-  position: relative;
+.strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-  box-shadow: var(--shadow-card);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.2s ease,
-              border-color 0.2s ease;
+  box-shadow: var(--shadow-resting);
   overflow: hidden;
 }
 
-.card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--card-accent, #15803d);
+.cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-right: 1px solid var(--border-hairline);
+  transition: background-color 0.15s var(--ease-snappy);
 }
 
-.card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-hover);
-  border-color: var(--border-card);
+.cell:last-child {
+  border-right: none;
 }
 
-.cardHeader {
+.cell:hover {
+  background: var(--bg-surface-hover);
+}
+
+.cellHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
 }
 
-.cardTitle {
-  font-size: 0.8rem;
+.cellTitle {
+  font-size: 0.7rem;
   font-weight: 700;
   color: var(--text-secondary);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
 }
 
-.iconWrapper {
-  display: flex;
+.iconWrap {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-md);
-  background: var(--icon-bg, #f0fdf4);
-  color: var(--card-accent, #15803d);
-  border: 1px solid var(--icon-border, #dcfce7);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-muted);
+  color: var(--cell-accent, var(--brand-primary));
+  flex-shrink: 0;
 }
 
-.cardBody {
+.cellBody {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin-top: 2px;
 }
 
-.cardValue {
-  font-size: 2rem;
-  font-weight: 800;
+.cellValue {
+  font-size: 1.75rem;
+  font-weight: 700;
   line-height: 1.1;
   color: var(--text-primary);
   font-family: var(--font-mono);
@@ -81,29 +73,45 @@
   letter-spacing: -0.02em;
 }
 
-.cardUnit {
-  font-size: 0.85rem;
-  color: var(--text-muted);
+.cellUnit {
+  font-size: 0.78rem;
   font-weight: 600;
-  font-family: var(--font-sans);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
 }
 
-.cardSubtext {
-  font-size: 0.78rem;
+.cellSubtext {
+  font-size: 0.75rem;
   color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  gap: 4px;
 }
 
 @media (max-width: 1024px) {
-  .grid {
-    grid-template-columns: repeat(2, 1fr);
+  .strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cell:nth-child(2) {
+    border-right: none;
+  }
+
+  .cell:nth-child(1),
+  .cell:nth-child(2) {
+    border-bottom: 1px solid var(--border-hairline);
   }
 }
 
 @media (max-width: 540px) {
-  .grid {
+  .strip {
     grid-template-columns: 1fr;
+  }
+
+  .cell {
+    border-right: none;
+    border-bottom: 1px solid var(--border-hairline);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .cell:last-child {
+    border-bottom: none;
   }
 }

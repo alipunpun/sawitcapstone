@@ -11,7 +11,9 @@ interface Props {
   simulator?: UAVSimulatorState;
 }
 
-function UAVSimulatorView({ sim }: { sim: UAVSimulatorState }) {
+export function UAVSimulator({ simulator }: Props) {
+  const localSimulator = useUAVSimulator();
+  const sim = simulator ?? localSimulator;
   const previewVideoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -34,30 +36,31 @@ function UAVSimulatorView({ sim }: { sim: UAVSimulatorState }) {
     <div className={styles.container} role="region" aria-label="UAV Video Camera Simulator">
       <div className={styles.header}>
         <div className={styles.headingGroup}>
-          <CameraIcon size={16} style={{ color: "#15803d" }} aria-hidden="true" />
+          <CameraIcon size={16} style={{ color: "var(--brand-primary)" }} aria-hidden="true" />
           <h4 className={styles.heading}>Webcam Stream Simulator</h4>
         </div>
         <span
-          className={sim.active ? styles.statusConnected : styles.statusDisconnected}
-          style={{ fontSize: "0.75rem" }}
+          className={sim.active ? styles.statusConnected : styles.statusStandby}
+          style={{ fontSize: "0.74rem" }}
         >
           {sim.active ? "● Aktif" : "○ Siaga"}
         </span>
       </div>
 
-      <div className={styles.videoWrapper}>
-        {sim.active ? (
+      {/* Expand live 16:9 preview only when simulator is active; stay compact in standby */}
+      {sim.active ? (
+        <div className={styles.videoWrapper}>
           <video ref={previewVideoRef} className={styles.video} muted playsInline autoPlay />
-        ) : (
-          <div className={styles.inactiveVideo}>
-            <CameraIcon size={24} />
-            <span>Kamera Simulator Nonaktif</span>
-          </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className={styles.standbyWell}>
+          <CameraIcon size={16} aria-hidden="true" />
+          <span>Kamera siaga — klik mulai untuk menyiarkan webcam browser</span>
+        </div>
+      )}
 
       {sim.errorMsg && (
-        <p style={{ margin: 0, fontSize: "0.78rem", color: "#dc2626", fontWeight: 600 }}>
+        <p style={{ margin: 0, fontSize: "0.78rem", color: "var(--status-danger)", fontWeight: 600 }}>
           {sim.errorMsg}
         </p>
       )}
@@ -99,34 +102,24 @@ function UAVSimulatorView({ sim }: { sim: UAVSimulatorState }) {
           />
         </div>
 
-        <div className={styles.infoBar}>
-          <div className={styles.infoItem}>
-            WebSocket:{" "}
-            <span
-              className={
-                sim.wsStatus === "connected" ? styles.statusConnected : styles.statusDisconnected
-              }
-            >
-              {sim.wsStatus}
-            </span>
+        {sim.active && (
+          <div className={styles.infoBar}>
+            <div className={styles.infoItem}>
+              WebSocket:{" "}
+              <span
+                className={
+                  sim.wsStatus === "connected" ? styles.statusConnected : styles.statusDisconnected
+                }
+              >
+                {sim.wsStatus}
+              </span>
+            </div>
+            <div className={styles.infoItem}>
+              Terkirim: <strong>{sim.frameCounter.toLocaleString("id-ID")}</strong>
+            </div>
           </div>
-          <div className={styles.infoItem}>
-            Terkirim: <strong>{sim.frameCounter.toLocaleString("id-ID")}</strong>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
-}
-
-function StandaloneUAVSimulator() {
-  const localSimulator = useUAVSimulator();
-  return <UAVSimulatorView sim={localSimulator} />;
-}
-
-export function UAVSimulator({ simulator }: Props) {
-  if (simulator) {
-    return <UAVSimulatorView sim={simulator} />;
-  }
-  return <StandaloneUAVSimulator />;
 }

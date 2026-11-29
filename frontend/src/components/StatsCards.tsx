@@ -1,9 +1,10 @@
 /**
- * StatsCards – 4 Kartu Ringkasan Metrik Operasional Drone & Perkebunan
+ * StatsCards – 4-Column Unified Telemetry Readout Strip
  */
 
+import type { CSSProperties } from "react";
 import type { Stats } from "../hooks/useUAVStream";
-import { FilmIcon, TargetIcon, ZapIcon, ClockIcon } from "./icons";
+import { ClockIcon, FilmIcon, TargetIcon, ZapIcon } from "./icons";
 import styles from "./StatsCards.module.css";
 
 interface Props {
@@ -11,24 +12,20 @@ interface Props {
 }
 
 export function StatsCards({ stats }: Props) {
-  const cards = [
+  const cells = [
     {
-      title: "Total Frame Visual",
-      value: stats.frameCount.toLocaleString(),
-      subtext: "Frame tangkapan drone diterima",
+      title: "Frame Diterima",
+      value: stats.frameCount.toLocaleString("id-ID"),
+      subtext: "Total frame aliran optik UAV",
       Icon: FilmIcon,
-      color: "#15803d",
-      bgColor: "#f0fdf4",
-      borderColor: "#bbf7d0",
+      accent: "#15803D",
     },
     {
-      title: "Akumulasi Tandan Sawit",
-      value: stats.detectionCount.toLocaleString(),
-      subtext: "Objek sawit teridentifikasi",
+      title: "Deteksi Tandan",
+      value: stats.detectionCount.toLocaleString("id-ID"),
+      subtext: "Akumulasi objek sawit terdeteksi",
       Icon: TargetIcon,
-      color: "#16a34a",
-      bgColor: "#f0fdf4",
-      borderColor: "#bbf7d0",
+      accent: "#166534",
     },
     {
       title: "Kecepatan Inferensi",
@@ -36,53 +33,41 @@ export function StatsCards({ stats }: Props) {
       unit: "FPS",
       subtext: "Throughput pemrosesan real-time",
       Icon: ZapIcon,
-      color: "#d97706",
-      bgColor: "#fffbeb",
-      borderColor: "#fde68a",
+      accent: "#B45309",
     },
     {
-      title: "Latensi Model YOLO",
-      value: stats.latencyMs !== null ? stats.latencyMs.toFixed(1) : "-",
+      title: "Latensi YOLO",
+      value: stats.latencyMs !== null ? stats.latencyMs.toFixed(1) : "—",
       unit: stats.latencyMs !== null ? "ms" : "",
       subtext: "Waktu inferensi per frame",
       Icon: ClockIcon,
-      color: "#0284c7",
-      bgColor: "#f0f9ff",
-      borderColor: "#bae6fd",
+      accent: "#0369A1",
     },
   ];
 
   return (
-    <div className={styles.grid} role="region" aria-label="Metrik Operasional Drone">
-      {cards.map((c, i) => {
+    <div className={styles.strip} role="region" aria-label="Telemetri Operasional Drone">
+      {cells.map((c) => {
         const IconComponent = c.Icon;
         return (
           <div
-            key={i}
-            className={styles.card}
-            style={
-              {
-                "--card-accent": c.color,
-                "--icon-bg": c.bgColor,
-                "--icon-border": c.borderColor,
-              } as React.CSSProperties
-            }
+            key={c.title}
+            className={styles.cell}
+            style={{ "--cell-accent": c.accent } as CSSProperties}
           >
-            <div className={styles.cardHeader}>
-              <span className={styles.cardTitle}>{c.title}</span>
-              <div className={styles.iconWrapper}>
-                <IconComponent size={20} aria-hidden="true" />
-              </div>
-            </div>
-
-            <div className={styles.cardBody}>
-              <span className={styles.cardValue} style={{ color: c.color }}>
-                {c.value}
+            <div className={styles.cellHeader}>
+              <span className={styles.cellTitle}>{c.title}</span>
+              <span className={styles.iconWrap} aria-hidden="true">
+                <IconComponent size={16} />
               </span>
-              {c.unit && <span className={styles.cardUnit}>{c.unit}</span>}
             </div>
 
-            <span className={styles.cardSubtext}>{c.subtext}</span>
+            <div className={styles.cellBody}>
+              <span className={styles.cellValue}>{c.value}</span>
+              {c.unit && <span className={styles.cellUnit}>{c.unit}</span>}
+            </div>
+
+            <span className={styles.cellSubtext}>{c.subtext}</span>
           </div>
         );
       })}

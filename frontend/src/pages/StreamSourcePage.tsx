@@ -9,8 +9,6 @@ import {
   CameraIcon,
   LayersIcon,
   RefreshCwIcon,
-  WifiIcon,
-  WifiOffIcon,
 } from "../components/icons";
 import type { UAVSimulatorState } from "../hooks/useUAVSimulator";
 import type { ConnectionStatus, Detection, Stats } from "../hooks/useUAVStream";
@@ -29,7 +27,6 @@ interface Props {
 
 export function StreamSourcePage({
   status,
-  stats,
   frameDataUrl,
   detections,
   showOverlay,
@@ -41,41 +38,21 @@ export function StreamSourcePage({
 
   return (
     <div className={styles.page}>
-      {/* Bar Kontrol Sumber Stream & Overlay */}
+      {/* Bar Kontrol Sumber Stream & Overlay (Non-Redundan) */}
       <div className={styles.controlCard} role="region" aria-label="Kontrol Sumber Stream Video">
         <div className={styles.sourceBadges}>
-          <span
-            className={`${styles.sourcePill} ${
-              isConnected ? styles.sourceActive : styles.sourceError
-            }`}
-          >
-            {isConnected ? (
-              <WifiIcon size={14} aria-hidden="true" />
-            ) : (
-              <WifiOffIcon size={14} aria-hidden="true" />
-            )}
-            <span>
-              {isConnected
-                ? "Viewer WS Terhubung"
-                : status === "connecting"
-                  ? "Menghubungkan WS..."
-                  : "WS Terputus"}
-            </span>
-          </span>
-
-          <span className={`${styles.sourcePill} ${simulator.active ? styles.sourceActive : ""}`}>
-            <CameraIcon size={14} aria-hidden="true" />
-            <span>
-              Webcam Simulator: {simulator.active ? `Aktif (${simulator.fps} FPS)` : "Siaga"}
-            </span>
-          </span>
-
           <code className={styles.endpointCode} title="Endpoint WebSocket pengirim frame UAV">
             Ingress: /ws/stream
           </code>
           <code className={styles.endpointCode} title="Endpoint WebSocket penerima hasil deteksi">
-            Stream: {stats.fps > 0 ? `${stats.fps.toFixed(1)} FPS` : "0.0 FPS"}
+            Broadcast: /ws/detection
           </code>
+          <span className={`${styles.sourcePill} ${simulator.active ? styles.sourceActive : ""}`}>
+            <CameraIcon size={14} aria-hidden="true" />
+            <span>
+              Simulator: {simulator.active ? `Aktif (${simulator.fps} FPS)` : "Siaga"}
+            </span>
+          </span>
         </div>
 
         <div className={styles.controlActions}>
