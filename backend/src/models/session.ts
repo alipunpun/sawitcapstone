@@ -297,3 +297,29 @@ export function getAllSessions(): Array<
     summary: getSessionSummary(sess.id),
   }));
 }
+
+/**
+ * Menghapus sesi monitoring beserta seluruh data deteksi dan ringkasannya dari SQLite.
+ */
+export function deleteSession(sessionId: string): {
+  deleted: boolean;
+  wasActive: boolean;
+} {
+  const existing = getSessionById(sessionId);
+  if (!existing) {
+    return { deleted: false, wasActive: false };
+  }
+
+  const removeTx = db.transaction((id: string) => {
+    db.run(`DELETE FROM detection_events WHERE session_id = ?;`, [id]);
+    db.run(`DELETE FROM session_summaries WHERE session_id = ?;`, [id]);
+    const res = db.run(`DELETE FROM sessions WHERE id = ?;`, [id]);
+    return res.changes > 0;
+  });
+
+  const deleted = removeTx(sessionId);
+  return {
+    deleted,
+    wasActive: existing.status === "active",
+  };
+}

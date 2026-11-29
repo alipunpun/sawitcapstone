@@ -2,12 +2,15 @@
  * Test script for Step 1 - Base API verification
  */
 
+const HTTP_BASE = process.env.API_BASE ?? `${HTTP_BASE}`;
+const WS_BASE = process.env.WS_BASE ?? `${WS_BASE}`;
+
 async function runTests() {
   console.log("=== Memulai Pengujian API Step 1 ===");
 
   // 1. Test GET /api/health
   try {
-    const resHealth = await fetch("http://localhost:3000/api/health");
+    const resHealth = await fetch(`${HTTP_BASE}/api/health`);
     const jsonHealth = await resHealth.json();
     console.log("✅ 1. GET /api/health response:", jsonHealth);
     if (!jsonHealth.success || jsonHealth.service !== "oil-palm-detection-api" || jsonHealth.status !== "running") {
@@ -20,7 +23,7 @@ async function runTests() {
 
   // 2. Test GET /api/detection/latest (initial state should be null)
   try {
-    const resLatest = await fetch("http://localhost:3000/api/detection/latest");
+    const resLatest = await fetch(`${HTTP_BASE}/api/detection/latest`);
     const jsonLatest = await resLatest.json();
     console.log("✅ 2. GET /api/detection/latest (awal/cek respons):", jsonLatest);
     if (!jsonLatest.success) {
@@ -34,7 +37,7 @@ async function runTests() {
   // 2b. Test GET /api/session/summary (awal - Step 8)
   let initialSummary: any;
   try {
-    const resSummary = await fetch("http://localhost:3000/api/session/summary");
+    const resSummary = await fetch(`${HTTP_BASE}/api/session/summary`);
     initialSummary = await resSummary.json();
     console.log("✅ 2b. GET /api/session/summary (awal):", initialSummary);
 
@@ -62,7 +65,7 @@ async function runTests() {
   let pongReceived = false;
   let broadcastReceived = false;
 
-  const viewerWs = new WebSocket("ws://localhost:3000/ws/detection");
+  const viewerWs = new WebSocket(`${WS_BASE}/ws/detection`);
 
   await new Promise<void>((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error("Timeout koneksi viewer WS")), 5000);
@@ -101,7 +104,7 @@ async function runTests() {
     };
 
     function sendInferenceData() {
-      const inferWs = new WebSocket("ws://localhost:3000/ws/inference");
+      const inferWs = new WebSocket(`${WS_BASE}/ws/inference`);
       inferWs.onopen = () => {
         console.log("✅ 4a. Terhubung ke ws://localhost:3000/ws/inference");
         const payload = {
@@ -147,7 +150,7 @@ async function runTests() {
 
   // 5. Test GET /api/detection/latest (setelah data dikirim)
   try {
-    const resLatestUpdated = await fetch("http://localhost:3000/api/detection/latest");
+    const resLatestUpdated = await fetch(`${HTTP_BASE}/api/detection/latest`);
     const jsonLatestUpdated = await resLatestUpdated.json();
     console.log("✅ 5. GET /api/detection/latest (setelah update):", jsonLatestUpdated);
     if (!jsonLatestUpdated.success || !jsonLatestUpdated.data || jsonLatestUpdated.data.frame_id !== "test-uav-frame-001") {
@@ -163,7 +166,7 @@ async function runTests() {
 
   // 6. Test GET /api/stats
   try {
-    const resStats = await fetch("http://localhost:3000/api/stats");
+    const resStats = await fetch(`${HTTP_BASE}/api/stats`);
     const jsonStats = await resStats.json();
     console.log("✅ 6. GET /api/stats response:", jsonStats);
     if (typeof jsonStats.inference_connected !== "boolean") {
@@ -176,7 +179,7 @@ async function runTests() {
 
   // 7. Test GET /api/session/summary (setelah update 5 kelas CBAM)
   try {
-    const resSummary = await fetch("http://localhost:3000/api/session/summary");
+    const resSummary = await fetch(`${HTTP_BASE}/api/session/summary`);
     const jsonSummary = await resSummary.json();
     console.log("✅ 7. GET /api/session/summary (setelah update):", jsonSummary);
 
@@ -209,7 +212,7 @@ async function runTests() {
   // 8. Test Database SQLite: GET /api/session/active & GET /api/sessions (Step 9)
   let activeSessionId = "";
   try {
-    const resActive = await fetch("http://localhost:3000/api/session/active");
+    const resActive = await fetch(`${HTTP_BASE}/api/session/active`);
     const jsonActive = await resActive.json();
     console.log("✅ 8a. GET /api/session/active response:", jsonActive);
 
@@ -218,7 +221,7 @@ async function runTests() {
     }
     activeSessionId = jsonActive.session.id;
 
-    const resSessions = await fetch("http://localhost:3000/api/sessions");
+    const resSessions = await fetch(`${HTTP_BASE}/api/sessions`);
     const jsonSessions = await resSessions.json();
     console.log("✅ 8b. GET /api/sessions response (total sesi):", jsonSessions.count);
     if (!jsonSessions.success || !Array.isArray(jsonSessions.sessions) || jsonSessions.count < 1) {
@@ -231,7 +234,7 @@ async function runTests() {
 
   // 9. Test GET /api/session/:id/summary (Step 9)
   try {
-    const resSessSummary = await fetch(`http://localhost:3000/api/session/${activeSessionId}/summary`);
+    const resSessSummary = await fetch(`${HTTP_BASE}/api/session/${activeSessionId}/summary`);
     const jsonSessSummary = await resSessSummary.json();
     console.log("✅ 9. GET /api/session/:id/summary response:", jsonSessSummary);
 
@@ -248,7 +251,7 @@ async function runTests() {
 
   // 10. Test GET /api/export/:id/csv (Step 9)
   try {
-    const resCsv = await fetch(`http://localhost:3000/api/export/${activeSessionId}/csv`);
+    const resCsv = await fetch(`${HTTP_BASE}/api/export/${activeSessionId}/csv`);
     const csvText = await resCsv.text();
     console.log("✅ 10. GET /api/export/:id/csv sample line 1-2:\n" + csvText.split("\n").slice(0, 3).join("\n"));
 
@@ -262,7 +265,7 @@ async function runTests() {
 
   // 11. Test GET /api/export/:id/pdf (Step 9)
   try {
-    const resPdf = await fetch(`http://localhost:3000/api/export/${activeSessionId}/pdf`);
+    const resPdf = await fetch(`${HTTP_BASE}/api/export/${activeSessionId}/pdf`);
     const pdfHtml = await resPdf.text();
     console.log("✅ 11. GET /api/export/:id/pdf content-type:", resPdf.headers.get("content-type"));
 
@@ -277,7 +280,7 @@ async function runTests() {
   // 12. Test POST /api/session/start & POST /api/session/end (Step 9)
   let testSessionId = "";
   try {
-    const resStart = await fetch("http://localhost:3000/api/session/start", {
+    const resStart = await fetch(`${HTTP_BASE}/api/session/start`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ uav_id: "UAV-TEST-02", lat: 0.9123, lon: 101.4567 }),
@@ -289,7 +292,7 @@ async function runTests() {
     }
     testSessionId = jsonStart.session.id;
 
-    const resEnd = await fetch("http://localhost:3000/api/session/end", {
+    const resEnd = await fetch(`${HTTP_BASE}/api/session/end`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ session_id: jsonStart.session.id }),
@@ -307,7 +310,7 @@ async function runTests() {
   // 13. Test Deduplikasi & Object Tracking (Step 10)
   try {
     // Mulai sesi baru untuk menguji deduplikasi
-    const resSess10 = await fetch("http://localhost:3000/api/session/start", {
+    const resSess10 = await fetch(`${HTTP_BASE}/api/session/start`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ uav_id: "UAV-DEDUP-10" }),
@@ -317,7 +320,7 @@ async function runTests() {
     console.log("✅ 13a. Memulai sesi deduplikasi Step 10:", dedupSessionId);
 
     // Ambil baseline summary
-    const resBase = await fetch("http://localhost:3000/api/session/summary");
+    const resBase = await fetch(`${HTTP_BASE}/api/session/summary`);
     const jsonBase = await resBase.json();
     const baseTotal = jsonBase.total_detections;
     const baseUnique = jsonBase.unique_detections ?? 0;
@@ -325,7 +328,7 @@ async function runTests() {
     // Hubungkan WebSocket ke /ws/inference untuk mengirim 2 frame:
     // Frame 1: TBS TRK-9901 baru (is_duplicate = false)
     // Frame 2: TBS TRK-9901 duplikat (is_duplicate = true) + TRK-9902 baru (is_duplicate = false)
-    const dedupWs = new WebSocket("ws://localhost:3000/ws/inference");
+    const dedupWs = new WebSocket(`${WS_BASE}/ws/inference`);
     await new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(() => reject(new Error("Timeout WS inference test 13")), 6000);
       dedupWs.onopen = () => {
@@ -360,7 +363,7 @@ async function runTests() {
     });
 
     // Verifikasi agregasi deduplikasi
-    const resDedupSummary = await fetch("http://localhost:3000/api/session/summary");
+    const resDedupSummary = await fetch(`${HTTP_BASE}/api/session/summary`);
     const jsonDedupSummary = await resDedupSummary.json();
     console.log("✅ 13b. GET /api/session/summary setelah 2 frame pelacakan:", {
       total_detections: jsonDedupSummary.total_detections,
@@ -378,7 +381,7 @@ async function runTests() {
     }
 
     // Verifikasi SQLite endpoint spesifik sesi
-    const resSqliteDedup = await fetch(`http://localhost:3000/api/session/${dedupSessionId}/summary`);
+    const resSqliteDedup = await fetch(`${HTTP_BASE}/api/session/${dedupSessionId}/summary`);
     const jsonSqliteDedup = await resSqliteDedup.json();
     console.log("✅ 13c. SQLite per-session deduplication summary:", {
       session_id: dedupSessionId,
@@ -397,6 +400,86 @@ async function runTests() {
     console.log("✅ 13d. Verifikasi Deduplikasi & Object Tracking Step 10 LULUS SEMPURNA!");
   } catch (err) {
     console.error("❌ Gagal verifikasi Step 10 Deduplikasi:", err);
+    process.exit(1);
+  }
+
+  // 14. Test Auto-Start Sesi dari Stream Input & Hapus Sesi (DELETE /api/session/:id)
+  try {
+    // 14a. Akhiri sesi aktif terlebih dahulu, lalu pastikan polling summary TIDAK auto-create sesi
+    await fetch(`${HTTP_BASE}/api/session/end`, { method: "POST" });
+    const resIdleSummary = await fetch(`${HTTP_BASE}/api/session/summary`);
+    const jsonIdleSummary = await resIdleSummary.json();
+    console.log("✅ 14a. GET /api/session/summary saat tidak ada sesi aktif:", {
+      active: jsonIdleSummary.active,
+      session_id: jsonIdleSummary.session_id,
+    });
+    if (jsonIdleSummary.active !== false || jsonIdleSummary.session_id !== "") {
+      throw new Error("Polling summary seharusnya tidak otomatis membuat sesi baru!");
+    }
+
+    // 14b. Kirim frame ke WS /ws/stream -> harus otomatis memulai sesi baru
+    const streamWs = new WebSocket(`${WS_BASE}/ws/stream`);
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error("Timeout WS /ws/stream test 14b")), 5000);
+      streamWs.onopen = () => {
+        streamWs.send(
+          JSON.stringify({
+            type: "frame",
+            frame_id: "frame-autostart-001",
+            data: "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+          })
+        );
+        setTimeout(() => {
+          clearTimeout(timeout);
+          streamWs.close();
+          resolve();
+        }, 250);
+      };
+      streamWs.onerror = (err) => {
+        clearTimeout(timeout);
+        reject(err);
+      };
+    });
+
+    const resStreamStarted = await fetch(`${HTTP_BASE}/api/session/summary`);
+    const jsonStreamStarted = await resStreamStarted.json();
+    console.log("✅ 14b. Sesi otomatis dimulai setelah input frame /ws/stream:", {
+      active: jsonStreamStarted.active,
+      session_id: jsonStreamStarted.session_id,
+      total_frames: jsonStreamStarted.total_frames,
+    });
+    if (!jsonStreamStarted.active || !jsonStreamStarted.session_id || jsonStreamStarted.total_frames < 1) {
+      throw new Error("Sesi gagal dimulai otomatis saat ada input pada video stream source!");
+    }
+
+    const streamSessionId = jsonStreamStarted.session_id;
+
+    // 14c. Test DELETE /api/session/:id pada sesi aktif
+    const resDelete = await fetch(`${HTTP_BASE}/api/session/${streamSessionId}`, {
+      method: "DELETE",
+    });
+    const jsonDelete = await resDelete.json();
+    console.log("✅ 14c. DELETE /api/session/:id response:", jsonDelete);
+    if (!jsonDelete.success || jsonDelete.deleted_id !== streamSessionId) {
+      throw new Error("Gagal menghapus sesi via DELETE /api/session/:id!");
+    }
+
+    // Pastikan GET summary sesi yang dihapus mengembalikan 404
+    const resAfterDelDetail = await fetch(`${HTTP_BASE}/api/session/${streamSessionId}/summary`);
+    if (resAfterDelDetail.status !== 404) {
+      throw new Error(`Sesi yang sudah dihapus seharusnya mengembalikan 404, malah ${resAfterDelDetail.status}`);
+    }
+
+    // Pastikan summary kembali idle setelah sesi aktif dihapus
+    const resAfterDelSummary = await fetch(`${HTTP_BASE}/api/session/summary`);
+    const jsonAfterDelSummary = await resAfterDelSummary.json();
+    if (jsonAfterDelSummary.active !== false || jsonAfterDelSummary.session_id !== "") {
+      throw new Error("Summary harus kembali kosong setelah sesi aktif dihapus!");
+    }
+
+    console.log("✅ 14d. Verifikasi Auto-Start Stream & Hapus Sesi LULUS SEMPURNA!");
+  } catch (err) {
+    console.error("❌ Gagal verifikasi Stage 14 (Auto-start / Delete session):", err);
     process.exit(1);
   }
 

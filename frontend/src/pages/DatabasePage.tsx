@@ -13,6 +13,7 @@ import {
   RefreshCwIcon,
   SearchIcon,
   SquareIcon,
+  Trash2Icon,
 } from "../components/icons";
 import type { DetectionRecord } from "../hooks/useUAVStream";
 import { CBAM_CLASSES, getLabelInfo } from "../utils/labels";
@@ -56,6 +57,7 @@ interface Props {
   isMutatingSession: boolean;
   onStartSession: () => Promise<void>;
   onEndSession: (sessionId?: string) => Promise<void>;
+  onDeleteSession: (sessionId: string) => Promise<boolean>;
   onDownloadCsv: (sessionId?: string) => void;
   onOpenPdf: (sessionId?: string) => void;
 }
@@ -66,6 +68,7 @@ export function DatabasePage({
   isMutatingSession,
   onStartSession,
   onEndSession,
+  onDeleteSession,
   onDownloadCsv,
   onOpenPdf,
 }: Props) {
@@ -74,8 +77,8 @@ export function DatabasePage({
   const [apiError, setApiError] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<SessionDetailResponse | null>(null);
   const [loadingDetailId, setLoadingDetailId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // Filter untuk Log Deteksi Frame Real-Time
   const [selectedClass, setSelectedClass] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
@@ -90,7 +93,9 @@ export function DatabasePage({
       setSessions(data.sessions ?? []);
       setApiError(null);
     } catch {
-      setApiError("Tidak dapat memuat daftar sesi dari SQLite backend (/api/sessions). Pastikan backend berjalan.");
+      setApiError(
+        "Tidak dapat memuat daftar sesi dari SQLite backend (/api/sessions). Pastikan backend berjalan."
+      );
     } finally {
       setLoading(false);
     }
@@ -132,6 +137,21 @@ export function DatabasePage({
     const activeSess = sessions.find((s) => s.status === "active");
     await onEndSession(activeSess?.id);
     await fetchSessions();
+  };
+
+  const handleDelete = async (sessionId: string) => {
+    setDeletingId(sessionId);
+    try {
+      const ok = await onDeleteSession(sessionId);
+      if (ok) {
+        if (selectedDetail?.session.id === sessionId) {
+          setSelectedDetail(null);
+        }
+        await fetchSessions();
+      }
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const filteredHistory = useMemo(() => {
@@ -203,8 +223,8 @@ export function DatabasePage({
 
         {!loading && sessions.length === 0 && !apiError ? (
           <div className={styles.emptyState}>
-            Belum ada sesi tersimpan di database SQLite. Klik <strong>Sesi Baru</strong> untuk
-            memulai pencatatan sesi monitoring.
+            Belum ada sesi tersimpan di database SQLite. Klik <strong>Sesi Baru</strong> atau
+            alirkan video di halaman <strong>Video Stream Source</strong> untuk memulai sesi.
           </div>
         ) : (
           sessions.length > 0 && (
@@ -219,7 +239,7 @@ export function DatabasePage({
                     <th>Event Mentah</th>
                     <th>TBS Unik</th>
                     <th>HRI (%)</th>
-                    <th>Aksi & Ekspor</th>
+                    <th>Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -234,7 +254,7 @@ export function DatabasePage({
                         className={isSelected ? styles.selectedRow : undefined}
                       >
                         <td>
-                          <span className={styles.idBadge}>{sess.id}</span>
+                          <span className={styles.idText}>{sess.id}</span>
                         </td>
                         <td className={styles.monoCell}>{sess.uav_id}</td>
                         <td className={styles.monoCell}>
@@ -262,15 +282,15 @@ export function DatabasePage({
                         </td>
                         <td
                           className={styles.monoCell}
-                          style={{ color: "var(--green-primary)" }}
+                          style={{ color: "var(--brand-primary)" }}
                         >
                           {hriPct.toFixed(1)}%
                         </td>
                         <td>
-                          <div className={styles.rowActions}>
+                          <div className={styles.rowActionGroup} role="group" aria-label={`Aksi sesi ${sess.id}`}>
                             <button
                               type="button"
-                              className={styles.rowBtn}
+                              className={`${styles.segBtn} ${isSelected ? styles.segBtnActive : ""}`}
                               onClick={() => handleSelectSession(sess.id)}
                               title="Lihat rincian 5 kelas CBAM sesi ini"
                             >
@@ -285,7 +305,7 @@ export function DatabasePage({
                             </button>
                             <button
                               type="button"
-                              className={styles.rowBtn}
+                              className={styles.segBtn}
                               onClick={() => onDownloadCsv(sess.id)}
                               title="Unduh CSV deteksi sesi ini"
                             >
@@ -294,12 +314,22 @@ export function DatabasePage({
                             </button>
                             <button
                               type="button"
-                              className={styles.rowBtn}
+                              className={styles.segBtn}
                               onClick={() => onOpenPdf(sess.id)}
                               title="Buka laporan HTML/PDF sesi ini"
                             >
                               <PrinterIcon size={13} aria-hidden="true" />
                               <span>PDF</span>
+                            </button>
+                            <button
+                              type="button"
+                              className={`${styles.segBtn} ${styles.segBtnDanger}`}
+                              onClick={() => handleDelete(sess.id)}
+                              disabled={isMutatingSession || deletingId === sess.id}
+                              aria-label={`Hapus sesi ${sess.id}`}
+                              title="Hapus sesi ini beserta data deteksinya dari database"
+                            >
+                              <Trash2Icon size={13} aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -343,6 +373,17 @@ export function DatabasePage({
                   <PrinterIcon size={14} aria-hidden="true" />
                   <span>Cetak Laporan PDF</span>
                 </button>
+                <button
+                  type="button"
+                  className={styles.btnDanger}
+                  onClick={() => handleDelete(selectedDetail.session.id)}
+                  disabled={isMutatingSession || deletingId === selectedDetail.session.id}
+                >
+                  <Trash2Icon size={14} aria-hidden="true" />
+                  <span>
+                    {deletingId === selectedDetail.session.id ? "Menghapus..." : "Hapus Sesi"}
+                  </span>
+                </button>
               </div>
             </div>
 
@@ -377,46 +418,50 @@ export function DatabasePage({
         )}
       </section>
 
-      {/* Bagian 2: Filter & Tabel Log Deteksi Frame Real-Time */}
-      <div className={styles.filterBar} role="search" aria-label="Filter Log Deteksi Real-Time">
-        <div className={styles.filterPills}>
-          <button
-            type="button"
-            className={`${styles.filterPill} ${
-              selectedClass === "ALL" ? styles.filterPillActive : ""
-            }`}
-            onClick={() => setSelectedClass("ALL")}
-          >
-            Semua Kelas ({detectionHistory.length})
-          </button>
-          {CBAM_CLASSES.map((cls) => (
-            <button
-              key={cls}
-              type="button"
-              className={`${styles.filterPill} ${
-                selectedClass === cls ? styles.filterPillActive : ""
-              }`}
-              onClick={() => setSelectedClass(cls)}
-            >
-              {cls}
-            </button>
-          ))}
-        </div>
+      {/* Bagian 2: Log Deteksi Frame Real-Time dengan Filter Terintegrasi */}
+      <DetectionHistory
+        history={filteredHistory}
+        onClear={onClearHistory}
+        toolbarSlot={
+          <div className={styles.inlineFilterBar} role="search" aria-label="Filter Log Deteksi Real-Time">
+            <div className={styles.filterPills}>
+              <button
+                type="button"
+                className={`${styles.filterPill} ${
+                  selectedClass === "ALL" ? styles.filterPillActive : ""
+                }`}
+                onClick={() => setSelectedClass("ALL")}
+              >
+                Semua ({detectionHistory.length})
+              </button>
+              {CBAM_CLASSES.map((cls) => (
+                <button
+                  key={cls}
+                  type="button"
+                  className={`${styles.filterPill} ${
+                    selectedClass === cls ? styles.filterPillActive : ""
+                  }`}
+                  onClick={() => setSelectedClass(cls)}
+                >
+                  {cls}
+                </button>
+              ))}
+            </div>
 
-        <div className={styles.searchInputWrap}>
-          <SearchIcon size={15} style={{ color: "var(--text-muted)" }} aria-hidden="true" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari Frame ID..."
-            className={styles.searchInput}
-            aria-label="Cari berdasarkan Frame ID"
-          />
-        </div>
-      </div>
-
-      <DetectionHistory history={filteredHistory} onClear={onClearHistory} />
+            <div className={styles.searchInputWrap}>
+              <SearchIcon size={14} style={{ color: "var(--text-muted)" }} aria-hidden="true" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari Frame ID..."
+                className={styles.searchInput}
+                aria-label="Cari berdasarkan Frame ID"
+              />
+            </div>
+          </div>
+        }
+      />
     </div>
   );
 }

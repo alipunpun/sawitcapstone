@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CBAM_CLASSES, getLabelInfo } from "../utils/labels";
 
 export interface SessionSummary {
+  active?: boolean;
   session_id?: string;
   session_start: string;
   total_frames: number;
@@ -17,6 +18,7 @@ export interface SessionSummary {
 }
 
 export const EMPTY_SUMMARY: SessionSummary = {
+  active: false,
   session_id: "",
   session_start: "",
   total_frames: 0,
@@ -81,7 +83,7 @@ export function getReadinessStatus(hri: number, fruitTotal: number) {
   };
 }
 
-export function useSessionSummary(liveDetectionCount?: number) {
+export function useSessionSummary(liveDetectionCount?: number, liveFrameCount?: number) {
   const [summary, setSummary] = useState<SessionSummary>(EMPTY_SUMMARY);
   const [apiAvailable, setApiAvailable] = useState<boolean>(true);
   const [durationSec, setDurationSec] = useState<number>(0);
@@ -95,9 +97,13 @@ export function useSessionSummary(liveDetectionCount?: number) {
         return;
       }
       const data = (await res.json()) as SessionSummary;
+      const nextSessionId = data.session_id ?? "";
+      const nextSessionStart = data.session_start ?? "";
+
       setSummary({
-        session_id: data.session_id ?? "",
-        session_start: data.session_start ?? "",
+        active: Boolean(data.active ?? nextSessionId),
+        session_id: nextSessionId,
+        session_start: nextSessionStart,
         total_frames: Number(data.total_frames ?? 0),
         total_detections: Number(data.total_detections ?? 0),
         unique_detections: Number(data.unique_detections ?? data.total_detections ?? 0),
@@ -108,6 +114,9 @@ export function useSessionSummary(liveDetectionCount?: number) {
           ? data.harvest_readiness_index
           : 0,
       });
+      if (!nextSessionStart) {
+        setDurationSec(0);
+      }
       setApiAvailable(true);
     } catch {
       setApiAvailable(false);
@@ -128,6 +137,13 @@ export function useSessionSummary(liveDetectionCount?: number) {
     const syncTimer = window.setTimeout(fetchSummary, 0);
     return () => window.clearTimeout(syncTimer);
   }, [liveDetectionCount, fetchSummary]);
+
+  // Sinkronkan segera ketika frame pertama masuk ke stream saat belum ada sesi aktif
+  useEffect(() => {
+    if (liveFrameCount === undefined || liveFrameCount <= 0 || summary.session_id) return;
+    const syncTimer = window.setTimeout(fetchSummary, 100);
+    return () => window.clearTimeout(syncTimer);
+  }, [liveFrameCount, summary.session_id, fetchSummary]);
 
   useEffect(() => {
     if (!summary.session_start) return;
@@ -172,6 +188,25 @@ export function useSessionSummary(liveDetectionCount?: number) {
       }
     },
     [fetchSummary, summary.session_id]
+  );
+
+  const deleteSession = useCallback(
+    async (sessionId: string): Promise<boolean> => {
+      setIsMutatingSession(true);
+      try {
+        const res = await fetch(`/api/session/${encodeURIComponent(sessionId)}`, {
+          method: "DELETE",
+        });
+        if (!res.ok) return false;
+        await fetchSummary();
+        return true;
+      } catch {
+        return false;
+      } finally {
+        setIsMutatingSession(false);
+      }
+    },
+    [fetchSummary]
   );
 
   const downloadCsv = useCallback(
@@ -253,6 +288,7 @@ export function useSessionSummary(liveDetectionCount?: number) {
     fetchSummary,
     startNewSession,
     endActiveSession,
+    deleteSession,
     downloadCsv,
     openPdfReport,
   };

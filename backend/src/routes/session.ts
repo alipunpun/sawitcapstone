@@ -6,11 +6,11 @@
 import { Elysia, t } from "elysia";
 import {
   createSession,
+  deleteSession,
   endSession,
   getActiveSession,
   getAllSessions,
   getSessionById,
-  getSessionSummary,
   recalculateSessionSummary,
 } from "../models/session";
 import {
@@ -18,6 +18,7 @@ import {
   getDetectionsBySession,
   getUniqueDetectionCountBySession,
 } from "../models/detection";
+import { resetInMemorySessionState } from "../sessionState";
 
 export const sessionRoutes = new Elysia({ prefix: "/api" })
   /**
@@ -26,6 +27,7 @@ export const sessionRoutes = new Elysia({ prefix: "/api" })
   .post(
     "/session/start",
     ({ body }) => {
+      resetInMemorySessionState();
       const session = createSession({
         uav_id: body?.uav_id,
         lat: body?.lat,
@@ -57,6 +59,9 @@ export const sessionRoutes = new Elysia({ prefix: "/api" })
     ({ body, set }) => {
       try {
         const result = endSession(body?.session_id);
+        if (!getActiveSession()) {
+          resetInMemorySessionState();
+        }
         return {
           success: true,
           message: "Sesi monitoring berhasil diakhiri.",
@@ -141,6 +146,39 @@ export const sessionRoutes = new Elysia({ prefix: "/api" })
         summary,
         detections_count: detectionsCount,
         unique_detections_count: uniqueCount,
+      };
+    },
+    {
+      params: t.Object({
+        id: t.String(),
+      }),
+    }
+  )
+
+  /**
+   * DELETE /api/session/:id – Menghapus sesi monitoring beserta event deteksinya
+   */
+  .delete(
+    "/session/:id",
+    ({ params, set }) => {
+      const result = deleteSession(params.id);
+      if (!result.deleted) {
+        set.status = 404;
+        return {
+          success: false,
+          error: `Sesi dengan ID '${params.id}' tidak ditemukan.`,
+        };
+      }
+
+      if (result.wasActive || !getActiveSession()) {
+        resetInMemorySessionState();
+      }
+
+      return {
+        success: true,
+        message: `Sesi monitoring '${params.id}' berhasil dihapus.`,
+        deleted_id: params.id,
+        was_active: result.wasActive,
       };
     },
     {

@@ -22,25 +22,26 @@
 import { Elysia, t } from "elysia";
 import { sessionRoutes } from "./routes/session";
 import {
+  getActiveSession,
   getOrCreateActiveSession,
   recalculateSessionSummary,
 } from "./models/session";
 import { insertBatchDetections } from "./models/detection";
+import {
+  addInMemoryDetections,
+  calculateHarvestReadinessIndex,
+  CBAM_CLASSES,
+  incrementSessionFrames,
+  sessionState,
+  type CBAMClass,
+  type DetectionItem,
+} from "./sessionState";
+
+export { calculateHarvestReadinessIndex, CBAM_CLASSES, type CBAMClass, type DetectionItem };
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-export interface DetectionItem {
-  label: string;
-  confidence: number;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  track_id?: string | null;
-  is_duplicate?: boolean | number;
-}
-
 export interface DetectionPayload {
   frame_id: string;
   detections: DetectionItem[];
@@ -56,16 +57,6 @@ const INFERENCE_WS_URL = process.env.INFERENCE_WS_URL ?? "ws://localhost:8000/ws
 const BACKEND_PORT = Number(process.env.PORT ?? 3000);
 const BACKEND_HOST = process.env.HOST ?? "0.0.0.0";
 
-export const CBAM_CLASSES = [
-  "Ripe",
-  "Underripe",
-  "Unripe",
-  "Abnormal",
-  "Flower",
-] as const;
-
-export type CBAMClass = (typeof CBAM_CLASSES)[number];
-
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
@@ -75,41 +66,8 @@ let frameCount = 0;
 let detectionCount = 0;
 let lastFrameTimestamp = 0;
 
-// State agregasi sesi untuk Dashboard Stakeholder (Step 8 & Step 10)
-const sessionStart = new Date().toISOString();
-let sessionFrames = 0;
-let sessionDetections = 0;
-let sessionUniqueDetections = 0;
-const sessionClassCounts: Record<CBAMClass, number> = {
-  Ripe: 0,
-  Underripe: 0,
-  Unripe: 0,
-  Abnormal: 0,
-  Flower: 0,
-};
-const sessionUniqueClassCounts: Record<CBAMClass, number> = {
-  Ripe: 0,
-  Underripe: 0,
-  Unripe: 0,
-  Abnormal: 0,
-  Flower: 0,
-};
-
 function recordSessionDetections(detections: DetectionItem[]) {
-  sessionDetections += detections.length;
-  for (const det of detections) {
-    if (det.label in sessionClassCounts) {
-      sessionClassCounts[det.label as CBAMClass] += 1;
-    }
-    // Step 10: Deduplikasi statistik jika bukan duplikat
-    const isDup = Boolean(det.is_duplicate);
-    if (!isDup) {
-      sessionUniqueDetections += 1;
-      if (det.label in sessionUniqueClassCounts) {
-        sessionUniqueClassCounts[det.label as CBAMClass] += 1;
-      }
-    }
-  }
+  addInMemoryDetections(detections);
 
   // Persistensi ke Database SQLite (Step 9 & Step 10)
   try {
@@ -119,16 +77,6 @@ function recordSessionDetections(detections: DetectionItem[]) {
   } catch (err) {
     console.error("[db] Gagal menyimpan batch deteksi ke SQLite:", err);
   }
-}
-
-export function calculateHarvestReadinessIndex(
-  counts: Record<CBAMClass, number>,
-): number {
-  const fruitTotal =
-    counts.Ripe + counts.Underripe + counts.Unripe + counts.Abnormal;
-  if (fruitTotal <= 0) return 0;
-  const hri = (counts.Ripe / fruitTotal) * 100;
-  return Number(hri.toFixed(2));
 }
 
 // Menyimpan hasil deteksi terakhir untuk endpoint GET /api/detection/latest
@@ -260,6 +208,7 @@ const app = new Elysia()
       session_active: "GET /api/session/active",
       session_start: "POST /api/session/start",
       session_end: "POST /api/session/end",
+      session_delete: "DELETE /api/session/:id",
       sessions_list: "GET /api/sessions",
       export_csv: "GET /api/export/:id/csv",
       export_pdf: "GET /api/export/:id/pdf",
@@ -295,19 +244,49 @@ const app = new Elysia()
   }))
 
   // --- Ringkasan Sesi & Harvest Readiness Index (Step 8, 9 & 10) ---
+  // Tidak membuat sesi otomatis saat polling; sesi hanya dimulai via tombol atau input stream.
   .get("/api/session/summary", () => {
-    const active = getOrCreateActiveSession();
+    const active = getActiveSession();
+    if (!active) {
+      return {
+        active: false,
+        session_id: "",
+        session_start: "",
+        total_frames: 0,
+        total_detections: 0,
+        unique_detections: 0,
+        class_counts: {
+          Ripe: 0,
+          Underripe: 0,
+          Unripe: 0,
+          Abnormal: 0,
+          Flower: 0,
+        },
+        unique_class_counts: {
+          Ripe: 0,
+          Underripe: 0,
+          Unripe: 0,
+          Abnormal: 0,
+          Flower: 0,
+        },
+        harvest_readiness_index: 0,
+      };
+    }
+
     const effectiveHriCounts =
-      sessionUniqueDetections > 0 ? sessionUniqueClassCounts : sessionClassCounts;
+      sessionState.uniqueDetections > 0
+        ? sessionState.uniqueClassCounts
+        : sessionState.classCounts;
 
     return {
+      active: true,
       session_id: active.id,
-      session_start: active.started_at || sessionStart,
-      total_frames: sessionFrames,
-      total_detections: sessionDetections,
-      unique_detections: sessionUniqueDetections,
-      class_counts: { ...sessionClassCounts },
-      unique_class_counts: { ...sessionUniqueClassCounts },
+      session_start: active.started_at,
+      total_frames: sessionState.frames,
+      total_detections: sessionState.detections,
+      unique_detections: sessionState.uniqueDetections,
+      class_counts: { ...sessionState.classCounts },
+      unique_class_counts: { ...sessionState.uniqueClassCounts },
       harvest_readiness_index: calculateHarvestReadinessIndex(effectiveHriCounts),
     };
   })
@@ -329,8 +308,14 @@ const app = new Elysia()
     async message(ws, message) {
       if (message.type !== "frame" || !message.data) return;
 
+      // Mulai sesi otomatis jika belum ada sesi aktif ketika ada input video stream
+      if (!getActiveSession()) {
+        const created = getOrCreateActiveSession();
+        console.log(`[session] Sesi otomatis dimulai dari input video stream: ${created.id}`);
+      }
+
       frameCount++;
-      sessionFrames++;
+      incrementSessionFrames();
       lastFrameTimestamp = Date.now();
 
       const frameId = message.frame_id ?? `f-${frameCount}-${Date.now()}`;
@@ -420,7 +405,7 @@ const app = new Elysia()
         }
 
         if (payload.detections && Array.isArray(payload.detections)) {
-          sessionFrames++;
+          incrementSessionFrames();
           detectionCount += payload.detections.length;
           recordSessionDetections(payload.detections);
           latestDetection = {

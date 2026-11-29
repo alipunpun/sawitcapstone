@@ -1,12 +1,12 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--space-3);
+  padding: var(--space-5);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-resting);
 }
 
 .header {
@@ -20,30 +20,32 @@
 .titleGroup {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .iconWrap {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-xs);
-  background: #fef3c7;
-  color: #b45309;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-harvest-bg);
+  border: 1px solid var(--accent-harvest-border);
+  color: var(--accent-harvest);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .title {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   font-weight: 700;
-  color: var(--green-deep);
+  color: var(--text-primary);
 }
 
 .subtitle {
   margin: 1px 0 0;
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
 }
 
@@ -51,38 +53,39 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #f8fafc;
-  padding: 4px 10px;
+  background: var(--bg-surface-muted);
+  padding: 5px 10px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
 }
 
 .thresholdLabel {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: var(--text-secondary);
 }
 
 .thresholdVal {
-  font-size: 0.8rem;
-  font-weight: 800;
+  font-size: 0.82rem;
+  font-weight: 700;
   font-family: var(--font-mono);
-  color: var(--green-deep);
-  min-width: 32px;
+  color: var(--brand-primary);
+  min-width: 34px;
 }
 
 .slider {
-  width: 80px;
-  accent-color: var(--green-primary);
+  width: 84px;
+  height: 4px;
+  accent-color: var(--brand-primary);
   cursor: pointer;
 }
 
 .recommendationBanner {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
-  border-radius: var(--radius-sm);
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-md);
   border: 1px solid transparent;
 }
 
@@ -93,8 +96,11 @@
 }
 
 .statusIcon {
-  font-size: 1.5rem;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .bannerText {
@@ -104,80 +110,80 @@
 }
 
 .statement {
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   color: var(--text-primary);
 }
 
 .statement strong {
   font-family: var(--font-mono);
-  color: var(--green-deep);
+  color: var(--text-primary);
 }
 
 .recommendationTitle {
   font-size: 0.95rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 
 .actionNote {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-top: 8px;
-  border-top: 1px dashed rgba(0, 0, 0, 0.1);
+  gap: 3px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(17, 24, 21, 0.14);
 }
 
 .actionLabel {
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
   opacity: 0.85;
 }
 
 .actionDesc {
   margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.45;
+  font-size: 0.8rem;
+  line-height: 1.5;
 }
 
-/* Status variants */
+/* High-Contrast Semantic Variants */
 .ready {
-  background: #f0fdf4;
-  border-color: #86efac;
-  color: #166534;
+  background: var(--brand-tint);
+  border-color: var(--brand-border);
+  color: #14532D;
 }
 
 .ready .recommendationTitle {
-  color: #15803d;
+  color: var(--brand-primary);
 }
 
 .preparing {
-  background: #fffbeb;
-  border-color: #fde68a;
-  color: #92400e;
+  background: var(--accent-harvest-bg);
+  border-color: var(--accent-harvest-border);
+  color: #78350F;
 }
 
 .preparing .recommendationTitle {
-  color: #b45309;
+  color: var(--accent-harvest);
 }
 
 .notReady {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #991b1b;
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-border);
+  color: #7F1D1D;
 }
 
 .notReady .recommendationTitle {
-  color: #dc2626;
+  color: var(--status-danger);
 }
 
 .neutral {
-  background: #f8fafc;
-  border-color: #e2e8f0;
-  color: #475569;
+  background: var(--bg-surface-muted);
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
 }
 
 .neutral .recommendationTitle {
-  color: #334155;
+  color: var(--text-primary);
 }

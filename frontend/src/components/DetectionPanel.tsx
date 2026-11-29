@@ -26,7 +26,7 @@ export function DetectionPanel({ detections }: Props) {
     <div className={styles.panel} role="region" aria-label="Panel Analisis Deteksi Sawit">
       <div className={styles.header}>
         <div className={styles.titleGroup}>
-          <SproutIcon size={18} style={{ color: "#16a34a" }} aria-hidden="true" />
+          <SproutIcon size={18} style={{ color: "var(--brand-primary)" }} aria-hidden="true" />
           <h3 className={styles.title}>Analisis Tandan Sawit</h3>
         </div>
         <span className={styles.badge}>{detections.length} objek</span>
